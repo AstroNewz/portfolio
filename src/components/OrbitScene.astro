@@ -1,0 +1,32 @@
+---
+const markers = [
+  { id: 'discoveries', label: 'Asteroid discoveries' },
+  { id: 'braket', label: 'Braket' },
+  { id: 'prabal', label: 'Prabal' },
+  { id: 'orqis', label: 'Orqis' },
+];
+---
+
+<div class="orbit" data-orbit aria-label="Explore the 3D asteroid belt" role="group">
+  <div class="orbit-field" data-orbit-field>
+    <div class="orbit-fallback" aria-hidden="true"></div>
+    <div class="orbit-markers" aria-label="Destinations in the asteroid belt">
+      {markers.map(({ id, label }) => (
+        <a class="orbit-marker" href={`#${id}`} data-marker={id}>
+          <span class="orbit-pin" aria-hidden="true"></span>
+          <span class="orbit-marker-label">{label}</span>
+        </a>
+      ))}
+    </div>
+    <div class="orbit-coordinates" aria-hidden="true"><span>+</span><span>+</span><span>+</span><span>+</span></div>
+  </div>
+  <div class="orbit-panel">
+    <div class="orbit-caption"><span class="signal"></span> Main asteroid belt <span class="orbit-caption-detail">/ Illustrative model</span></div>
+    <div class="orbit-controls" aria-label="Orbit controls">
+      <span class="orbit-hint">Drag to rotate</span>
+      <button type="button" data-rotate="-1" aria-label="Rotate orbit left" title="Rotate left">←</button>
+      <button type="button" data-rotate="1" aria-label="Rotate orbit right" title="Rotate right">→</button>
+      <button type="button" data-orbit-reset aria-label="Reset orbit view" title="Reset view">↺</button>
+    </div>
+  </div>
+</div>

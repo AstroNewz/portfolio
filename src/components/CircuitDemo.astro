@@ -1,0 +1,71 @@
+<section class="circuit-demo" id="circuit" aria-labelledby="circuit-title">
+  <div class="circuit-intro">
+    <p class="eyebrow"><span class="signal"></span> Try Braket</p>
+    <h3 id="circuit-title">Build a Bell pair.</h3>
+    <p>Start with two qubits in |00⟩. Advance through the gates and watch the measurement probabilities change.</p>
+    <div class="circuit-actions" data-circuit-actions hidden>
+      <button class="button button-primary" type="button" data-circuit-step>Apply H <span aria-hidden="true">→</span></button>
+      <button class="button button-quiet" type="button" data-circuit-reset disabled>Reset</button>
+    </div>
+    <noscript><p>The H gate puts the first qubit into superposition. CNOT correlates the two qubits, giving equal chances of measuring |00⟩ or |11⟩.</p></noscript>
+  </div>
+  <div class="circuit-results">
+    <div class="circuit-wires" aria-label="Hadamard gate on qubit zero, then controlled NOT from qubit zero to qubit one" role="img">
+      <span class="circuit-qubit">q₀</span><span class="circuit-wire"></span><span class="circuit-gate" data-gate="1">H</span><span class="circuit-wire"></span><span class="circuit-gate circuit-gate-control" data-gate="2">●</span><span class="circuit-wire"></span>
+      <span class="circuit-qubit">q₁</span><span class="circuit-wire"></span><span class="circuit-wire"></span><span class="circuit-wire"></span><span class="circuit-gate circuit-gate-target" data-gate="2">⊕</span><span class="circuit-wire"></span>
+    </div>
+    <div class="circuit-measurements" aria-label="Measurement probabilities">
+      {['00', '01', '10', '11'].map((state, index) => (
+        <div class="probability">
+          <span>|{state}⟩</span>
+          <span class="probability-track" aria-hidden="true"><span style={`--probability:${index === 0 ? 100 : 0}%`}></span></span>
+          <span data-probability={index}>{index === 0 ? 100 : 0}%</span>
+        </div>
+      ))}
+    </div>
+    <p class="circuit-status" data-circuit-status aria-live="polite">Initial state. |00⟩ has a 100% measurement probability.</p>
+  </div>
+</section>
+
+<script>
+  const actions = document.querySelector<HTMLElement>('[data-circuit-actions]');
+  const stepButton = document.querySelector<HTMLButtonElement>('[data-circuit-step]');
+  const resetButton = document.querySelector<HTMLButtonElement>('[data-circuit-reset]');
+  const status = document.querySelector<HTMLElement>('[data-circuit-status]');
+  const outcomes = document.querySelectorAll<HTMLElement>('[data-probability]');
+  const gates = document.querySelectorAll<HTMLElement>('[data-gate]');
+
+  if (actions && stepButton && resetButton && status) {
+    const states = [
+      { probabilities: [100, 0, 0, 0], message: 'Initial state. |00⟩ has a 100% measurement probability.' },
+      { probabilities: [50, 0, 50, 0], message: 'After H. |00⟩ and |10⟩ each have a 50% measurement probability.' },
+      { probabilities: [50, 0, 0, 50], message: 'After CNOT. |00⟩ and |11⟩ each have a 50% measurement probability.' },
+    ];
+    let step = 0;
+
+    function updateCircuit() {
+      const { probabilities, message } = states[step];
+      outcomes.forEach((outcome, index) => {
+        outcome.textContent = `${probabilities[index]}%`;
+        outcome.previousElementSibling?.firstElementChild?.setAttribute('style', `--probability:${probabilities[index]}%`);
+      });
+      gates.forEach((gate) => gate.classList.toggle('applied', Number(gate.dataset.gate) <= step));
+      status!.textContent = message;
+      stepButton!.toggleAttribute('disabled', step === 2);
+      stepButton!.firstChild!.textContent = ['Apply H ', 'Apply CNOT ', 'Circuit complete '][step];
+      resetButton!.disabled = step === 0;
+    }
+
+    stepButton.addEventListener('click', () => {
+      step += 1;
+      updateCircuit();
+      if (step === 2) resetButton.focus();
+    });
+    resetButton.addEventListener('click', () => {
+      step = 0;
+      updateCircuit();
+      stepButton.focus();
+    });
+    actions.hidden = false;
+  }
+</script>

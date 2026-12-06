@@ -1,0 +1,106 @@
+<section class="solar-story" aria-labelledby="solar-title" data-solar-story>
+  <div class="solar-stage" data-solar-stage>
+    <div class="solar-field">
+      <div class="solar-still" aria-hidden="true"></div>
+      <div class="solar-canvas" data-solar-canvas aria-hidden="true"></div>
+      <div class="solar-labels" data-solar-labels aria-hidden="true"></div>
+      <div class="solar-opening">
+        <p class="solar-title" id="solar-title">The solar system<span>.</span></p>
+        <p class="solar-scale">Illustration · sizes and distances not to scale</p>
+      </div>
+      <a class="solar-cue" href="#asteroid-reveal">Scroll to follow the asteroid <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="solar-signature">
+      <div class="signature-still" aria-hidden="true"></div>
+      <h1 class="asteroid-name" data-asteroid-name>
+        <span>Ishan Narayan</span><span>Shukla</span>
+      </h1>
+    </div>
+    <slot name="profile" />
+    <a class="solar-skip" href="#about">Skip to About me <span aria-hidden="true">↘</span></a>
+    <div class="solar-progress" aria-hidden="true"></div>
+  </div>
+  <span class="solar-reveal-anchor" id="asteroid-reveal"></span>
+  <span class="solar-about-anchor" id="about"></span>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-solar-story]');
+  const stage = root?.querySelector<HTMLElement>('[data-solar-stage]');
+  const host = root?.querySelector<HTMLElement>('[data-solar-canvas]');
+  const profile = root?.querySelector<HTMLElement>('[data-solar-profile]');
+
+  if (root && stage && host && profile) {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let scene: { dispose(): void; setProgress(progress: number): void } | undefined;
+    let revision = 0;
+    let frame = 0;
+    let progress = -1;
+    let hasMounted = false;
+
+    function renderScroll() {
+      frame = 0;
+      if (!scene || !root || !stage) return;
+      const distance = root.offsetHeight - stage.offsetHeight;
+      const next = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / Math.max(1, distance)));
+      if (next === progress) return;
+      progress = next;
+      root.style.setProperty('--story-progress', next.toFixed(4));
+      root.toggleAttribute('data-in-flight', next >= .08 && next < .945);
+      root.toggleAttribute('data-after-opening', next >= .08);
+      root.toggleAttribute('data-belt-ready', next >= .945);
+      profile!.inert = next < .945;
+      scene.setProgress(next);
+    }
+
+    function requestScrollUpdate() {
+      if (scene && !frame) frame = requestAnimationFrame(renderScroll);
+    }
+
+    function stop() {
+      scene?.dispose();
+      scene = undefined;
+      progress = -1;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      root?.classList.remove('is-cinematic');
+      root?.style.removeProperty('--story-progress');
+      root?.removeAttribute('data-in-flight');
+      root?.removeAttribute('data-after-opening');
+      root?.removeAttribute('data-belt-ready');
+      profile!.inert = false;
+    }
+
+    async function configure() {
+      const current = ++revision;
+      stop();
+      if (motion.matches) return;
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
+      if (!context) return;
+
+      try {
+        const { mountSolarStory } = await import('../lib/solar-story');
+        if (current !== revision) {
+          context.getExtension('WEBGL_lose_context')?.loseContext();
+          return;
+        }
+        const target = document.getElementById(window.location.hash.slice(1));
+        const keepAnchor = target && (!hasMounted || Math.abs(target.getBoundingClientRect().top) < 120);
+        scene = mountSolarStory(root!, host!, context, stop);
+        hasMounted = true;
+        root!.classList.add('is-cinematic');
+        if (keepAnchor) target.scrollIntoView({ behavior: 'instant' });
+        renderScroll();
+      } catch (error) {
+        stop();
+        console.warn('The solar system could not be loaded.', error);
+      }
+    }
+
+    window.addEventListener('scroll', requestScrollUpdate, { passive: true });
+    window.addEventListener('resize', requestScrollUpdate, { passive: true });
+    motion.addEventListener('change', configure);
+    void configure();
+  }
+</script>
